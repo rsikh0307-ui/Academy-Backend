@@ -1,0 +1,31 @@
+table {
+  border-collapse: collapse;
+  margin-top: 20px;
+}
+
+th,
+td {
+  border: 1px solid #ddd;
+  text-align: left;
+}
+
+th {
+  background: #1e7f4f;
+  color: white;
+}
+
+button {
+  padding: 6px 10px;
+  border: none;
+  cursor: pointer;
+}
+
+button:first-child {
+  background: #1e7f4f;
+  color: white;
+}
+
+button:last-child {
+  background: #b91c1c;
+  color: white;
+}
