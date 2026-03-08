@@ -1,60 +1,39 @@
-const jwt = require("jsonwebtoken");
-const Admission = require("../models/Admission.model");
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import Admin from "../models/Admin.js";
 
-/*
-  ======================
-  ADMIN LOGIN
-  ======================
-*/
-exports.login = async (req, res) => {
+export const loginAdmin = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    if (
-      email !== process.env.ADMIN_EMAIL ||
-      password !== process.env.ADMIN_PASSWORD
-    ) {
-      return res.status(401).json({ message: "Invalid credentials" });
+    console.log("ADMIN LOGIN TRY:", email);
+
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password required" });
+    }
+
+    const admin = await Admin.findOne({ email });
+    if (!admin) {
+      console.log("ADMIN NOT FOUND");
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    const isMatch = await bcrypt.compare(password, admin.password);
+    console.log("PASSWORD MATCH:", isMatch);
+
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid email or password" });
     }
 
     const token = jwt.sign(
-      { role: "admin" },
-      process.env.JWT_SECRET,
+      { id: admin._id },
+      process.env.JWT_SECRET || "secret123",
       { expiresIn: "1d" }
     );
 
     res.json({ token });
-  } catch (err) {
-    res.status(500).json({ message: "Login failed" });
-  }
-};
-
-/*
-  ======================
-  ADMIN DASHBOARD STATS
-  ======================
-*/
-exports.dashboardStats = async (req, res) => {
-  try {
-    const totalAdmissions = await Admission.countDocuments();
-    const pendingAdmissions = await Admission.countDocuments({
-      status: "pending",
-    });
-    const approvedAdmissions = await Admission.countDocuments({
-      status: "approved",
-    });
-
-    res.json({
-      admissions: {
-        total: totalAdmissions,
-        pending: pendingAdmissions,
-        approved: approvedAdmissions,
-      },
-    });
   } catch (error) {
-    console.error("Dashboard Stats Error:", error);
-    res.status(500).json({
-      message: "Failed to load dashboard stats",
-    });
+    console.error("ADMIN LOGIN ERROR:", error);
+    res.status(500).json({ message: "Server error" });
   }
 };

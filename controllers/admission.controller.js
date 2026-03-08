@@ -1,24 +1,9 @@
-import db from "../config/db.js";
+const db = require("../config/db");
 
-export const createAdmission = async (req, res) => {
-  const {
-    studentName,
-    email,
-    whatsapp,
-    parentName,
-    parentPhone,
-    course,
-    fee,
-    voucher
-  } = req.body;
+exports.createAdmission = async (req, res) => {
+  try {
 
-  const slip = req.file?.path;
-
-  await db.query(
-    `INSERT INTO admissions
-    (studentName,email,whatsapp,parentName,parentPhone,course,fee,voucher,slip,status)
-    VALUES (?,?,?,?,?,?,?,?,?,?)`,
-    [
+    const {
       studentName,
       email,
       whatsapp,
@@ -26,23 +11,61 @@ export const createAdmission = async (req, res) => {
       parentPhone,
       course,
       fee,
-      voucher,
-      slip,
-      "pending"
-    ]
-  );
+      voucher
+    } = req.body;
 
-  res.json({ message: "Admission submitted" });
+    const slip = req.file ? req.file.path : null;
+
+    // STEP 1 — count existing admissions
+    const [countResult] = await db.query(
+      "SELECT COUNT(*) AS total FROM admissions"
+    );
+
+    const nextNumber = countResult[0].total + 1;
+
+    // STEP 2 — generate admission ID
+    const admissionId = `ADM-${String(nextNumber).padStart(4, "0")}`;
+
+    // STEP 3 — insert into DB
+    await db.query(
+      `INSERT INTO admissions
+      (admissionId, studentName,email,whatsapp,parentName,parentPhone,course,fee,voucher,slip,status)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      [
+        admissionId,
+        studentName,
+        email,
+        whatsapp,
+        parentName,
+        parentPhone,
+        course,
+        fee,
+        voucher,
+        slip,
+        "pending"
+      ]
+    );
+
+    res.json({
+      success: true,
+      admissionId,
+      message: "Admission submitted successfully"
+    });
+
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "Server error" });
+  }
 };
 
-export const getAdmissions = async (req, res) => {
+exports.getAdmissions = async (req, res) => {
   const [rows] = await db.query(
     "SELECT * FROM admissions ORDER BY id DESC"
   );
   res.json(rows);
 };
 
-export const updateStatus = async (req, res) => {
+exports.updateStatus = async (req, res) => {
   const { status, adminNote } = req.body;
   const { id } = req.params;
 
